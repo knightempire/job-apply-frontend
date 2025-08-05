@@ -14,6 +14,9 @@ interface FilterBarProps {
   setFilterType: (value: string) => void;
   salaryRange: number[];
   setSalaryRange: (value: number[]) => void;
+  salaryLabelMin: string;
+  salaryLabelMax: string;
+  salaryUnit: string;
 }
 
 export function FilterBar({
@@ -25,6 +28,9 @@ export function FilterBar({
   setFilterType,
   salaryRange,
   setSalaryRange,
+  salaryLabelMin,
+  salaryLabelMax,
+  salaryUnit,
 }: FilterBarProps) {
   return (
     <div className="bg-white rounded-lg px-6 py-4 flex items-center justify-between shadow-md" style={{ minHeight: 70 }}>
@@ -48,7 +54,7 @@ export function FilterBar({
           value={filterLocation}
           onChange={e => setFilterLocation(e.target.value)}
         >
-          <option value="">Preferred Location</option>
+          <option value="">All Locations</option>
           <option value="Chennai">Chennai</option>
           <option value="Bangalore">Bangalore</option>
           <option value="Mumbai">Mumbai</option>
@@ -64,7 +70,7 @@ export function FilterBar({
           value={filterType}
           onChange={e => setFilterType(e.target.value)}
         >
-          <option value="">Job type</option>
+          <option value="">All Job Types</option>
           <option value="FullTime">FullTime</option>
           <option value="PartTime">PartTime</option>
           <option value="Contract">Contract</option>
@@ -74,12 +80,12 @@ export function FilterBar({
       <div className="h-8 w-px bg-gray-200 mx-6" />
       {/* Salary Range */}
       <div className="flex items-center gap-2 min-w-[220px] justify-end">
-        <span className="text-gray-500 text-sm whitespace-nowrap">Salary Per Year</span>
+        <span className="text-gray-500 text-sm whitespace-nowrap">{salaryLabelMin} - {salaryLabelMax} ({salaryUnit})</span>
         <SalaryRangeSlider
           value={salaryRange}
           onChange={setSalaryRange}
-          min={400000}
-          max={1500000}
+          min={1}
+          max={30}
         />
       </div>
     </div>
