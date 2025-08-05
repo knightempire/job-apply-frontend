@@ -27,14 +27,14 @@ export function SalaryRangeSlider({ value, onChange, min, max }: SalaryRangeSlid
         max={max}
         value={value}
         onChange={handleChange}
-        step={10000}
+        step={1}
         allowCross={false}
         handleStyle={[{ backgroundColor: 'red', borderColor: 'red' }, { backgroundColor: 'red', borderColor: 'red' }]}
         trackStyle={[{ backgroundColor: '#ef4444' }]}
       />
       <div className="flex justify-between text-xs mt-2">
-        <span>₹{Math.round(value[0] / 1000)}k</span>
-        <span>₹{Math.round(value[1] / 1000)}k</span>
+        <span>{value[0]} LPA</span>
+        <span>{value[1]} LPA</span>
       </div>
     </div>
   );
