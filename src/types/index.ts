@@ -24,4 +24,7 @@ export type Job = {
   location: string;
   salaryMin: number;
   salaryMax: number;
+  createdTime?: string;
+  timezone?: string;
+  applicationDeadline?: string;
 }
