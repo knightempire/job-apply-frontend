@@ -1,103 +1,115 @@
-import Image from "next/image";
+// /app/page.tsx
 
-export default function Home() {
+"use client";
+
+import React, { useState } from 'react';
+import { SubmitHandler } from 'react-hook-form';
+import type { Job, JobFormInputs } from '@/types';
+
+// Import all the new components
+import { NavBar } from '@/components/NavBar';
+import { FilterBar } from '@/components/FilterBar';
+import { JobGrid } from '@/components/JobGrid';
+import { CreateJobModal } from '@/components/CreateJobModal';
+
+// Mock data can stay here or be moved to a separate file (e.g., /lib/data.ts)
+const jobsData: Job[] = [
+    // ... (Your original jobsData array)
+      {
+    companyName: 'Amazon', logo: 'A', title: 'Full Stack Developer', exp: '1-3 yr Exp', type: 'FullTime', salary: '12LPA', description: 'Develop and maintain web applications. Collaborate with cross-functional teams.', location: 'Chennai', salaryMin: 1000000, salaryMax: 1200000,
+  },
+  {
+    companyName: 'TCS', logo: 'T', title: 'Node Js Developer', exp: '1-3 yr Exp', type: 'PartTime', salary: '10LPA', description: 'Build scalable backend services using Node.js. Work with cloud technologies.', location: 'Bangalore', salaryMin: 800000, salaryMax: 1000000,
+  },
+  {
+    companyName: 'Orange', logo: 'O', title: 'UX/UI Designer', exp: '1-3 yr Exp', type: 'Contract', salary: '8LPA', description: 'Design user interfaces and experiences. Work closely with product managers.', location: 'Mumbai', salaryMin: 700000, salaryMax: 800000,
+  },
+  {
+    companyName: 'Amazon', logo: 'A', title: 'Frontend Developer', exp: '1-3 yr Exp', type: 'Internship', salary: '5LPA', description: 'Assist in frontend development. Learn modern web technologies.', location: 'Remote', salaryMin: 400000, salaryMax: 500000,
+  },
+  {
+    companyName: 'TCS', logo: 'T', title: 'Backend Developer', exp: '1-3 yr Exp', type: 'FullTime', salary: '11LPA', description: 'Develop backend APIs. Optimize database queries.', location: 'Chennai', salaryMin: 900000, salaryMax: 1100000,
+  },
+  {
+    companyName: 'Orange', logo: 'O', title: 'Product Manager', exp: '1-3 yr Exp', type: 'Contract', salary: '15LPA', description: 'Lead product development. Coordinate between teams.', location: 'Bangalore', salaryMin: 1300000, salaryMax: 1500000,
+  },
+  {
+    companyName: 'Amazon', logo: 'A', title: 'QA Engineer', exp: '1-3 yr Exp', type: 'FullTime', salary: '9LPA', description: 'Test software products. Ensure quality standards.', location: 'Mumbai', salaryMin: 800000, salaryMax: 900000,
+  },
+  {
+    companyName: 'TCS', logo: 'T', title: 'DevOps Engineer', exp: '1-3 yr Exp', type: 'PartTime', salary: '7LPA', description: 'Manage CI/CD pipelines. Automate infrastructure.', location: 'Remote', salaryMin: 600000, salaryMax: 700000,
+  },
+];
+
+export default function JobManagementPage() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [jobs, setJobs] = useState<Job[]>(jobsData);
+
+  // State for filters
+  const [searchTitle, setSearchTitle] = useState("");
+  const [filterLocation, setFilterLocation] = useState("");
+  const [filterType, setFilterType] = useState("");
+  const [salaryRange, setSalaryRange] = useState([400000, 1500000]);
+
+  const handleOpenModal = () => setIsModalOpen(true);
+  const handleCloseModal = () => setIsModalOpen(false);
+
+  const onFormSubmit: SubmitHandler<JobFormInputs> = (data) => {
+    // Note: React Hook Form returns string for number inputs, so we parse them.
+    const minSalary = data.salaryRangeMin * 100000;
+    const maxSalary = data.salaryRangeMax * 100000;
+    
+    const newJob: Job = {
+      companyName: data.companyName,
+      logo: data.companyName ? data.companyName[0].toUpperCase() : '?',
+      title: data.jobTitle,
+      exp: '0-1 yr Exp', // Default for new jobs
+      type: data.jobType,
+      salary: `${data.salaryRangeMin} - ${data.salaryRangeMax} LPA`,
+      description: data.jobDescription,
+      location: data.location,
+      salaryMin: minSalary,
+      salaryMax: maxSalary,
+    };
+    
+    setJobs([newJob, ...jobs]);
+    handleCloseModal();
+  };
+
+  // Filtering logic
+  const filteredJobs = jobs.filter((job) => {
+    const matchesTitle = searchTitle === "" || job.title.toLowerCase().includes(searchTitle.toLowerCase());
+    const matchesLocation = filterLocation === "" || job.location === filterLocation;
+    const matchesType = filterType === "" || job.type === filterType;
+    const matchesSalary = job.salaryMin >= salaryRange[0] && job.salaryMax <= salaryRange[1];
+    return matchesTitle && matchesLocation && matchesType && matchesSalary;
+  });
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-screen">
+      <div className={`container mx-auto p-4 sm:p-6 lg:p-8 ${isModalOpen ? 'blur-sm' : ''}`}>
+        <NavBar onOpenModal={handleOpenModal} />
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+        <main className="mt-8">
+          <FilterBar
+            searchTitle={searchTitle}
+            setSearchTitle={setSearchTitle}
+            filterLocation={filterLocation}
+            setFilterLocation={setFilterLocation}
+            filterType={filterType}
+            setFilterType={setFilterType}
+            salaryRange={salaryRange}
+            setSalaryRange={setSalaryRange}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          <JobGrid jobs={filteredJobs} />
+        </main>
+      </div>
+
+      <CreateJobModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        onFormSubmit={onFormSubmit}
+      />
     </div>
   );
 }
