@@ -2,92 +2,161 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SubmitHandler } from 'react-hook-form';
 import type { Job, JobFormInputs } from '@/types';
 
-// Import all the new components
 import { NavBar } from '@/components/NavBar';
 import { FilterBar } from '@/components/FilterBar';
 import { JobGrid } from '@/components/JobGrid';
 import { CreateJobModal } from '@/components/CreateJobModal';
 
-// Mock data can stay here or be moved to a separate file (e.g., /lib/data.ts)
-const jobsData: Job[] = [
-    // ... (Your original jobsData array)
-      {
-    companyName: 'Amazon', logo: 'A', title: 'Full Stack Developer', exp: '1-3 yr Exp', type: 'FullTime', salary: '12LPA', description: 'Develop and maintain web applications. Collaborate with cross-functional teams.', location: 'Chennai', salaryMin: 1000000, salaryMax: 1200000,
-  },
-  {
-    companyName: 'TCS', logo: 'T', title: 'Node Js Developer', exp: '1-3 yr Exp', type: 'PartTime', salary: '10LPA', description: 'Build scalable backend services using Node.js. Work with cloud technologies.', location: 'Bangalore', salaryMin: 800000, salaryMax: 1000000,
-  },
-  {
-    companyName: 'Orange', logo: 'O', title: 'UX/UI Designer', exp: '1-3 yr Exp', type: 'Contract', salary: '8LPA', description: 'Design user interfaces and experiences. Work closely with product managers.', location: 'Mumbai', salaryMin: 700000, salaryMax: 800000,
-  },
-  {
-    companyName: 'Amazon', logo: 'A', title: 'Frontend Developer', exp: '1-3 yr Exp', type: 'Internship', salary: '5LPA', description: 'Assist in frontend development. Learn modern web technologies.', location: 'Remote', salaryMin: 400000, salaryMax: 500000,
-  },
-  {
-    companyName: 'TCS', logo: 'T', title: 'Backend Developer', exp: '1-3 yr Exp', type: 'FullTime', salary: '11LPA', description: 'Develop backend APIs. Optimize database queries.', location: 'Chennai', salaryMin: 900000, salaryMax: 1100000,
-  },
-  {
-    companyName: 'Orange', logo: 'O', title: 'Product Manager', exp: '1-3 yr Exp', type: 'Contract', salary: '15LPA', description: 'Lead product development. Coordinate between teams.', location: 'Bangalore', salaryMin: 1300000, salaryMax: 1500000,
-  },
-  {
-    companyName: 'Amazon', logo: 'A', title: 'QA Engineer', exp: '1-3 yr Exp', type: 'FullTime', salary: '9LPA', description: 'Test software products. Ensure quality standards.', location: 'Mumbai', salaryMin: 800000, salaryMax: 900000,
-  },
-  {
-    companyName: 'TCS', logo: 'T', title: 'DevOps Engineer', exp: '1-3 yr Exp', type: 'PartTime', salary: '7LPA', description: 'Manage CI/CD pipelines. Automate infrastructure.', location: 'Remote', salaryMin: 600000, salaryMax: 700000,
-  },
-];
+
 
 export default function JobManagementPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [jobs, setJobs] = useState<Job[]>(jobsData);
+  const [jobs, setJobs] = useState<Job[]>([]);
 
-  // State for filters
+
   const [searchTitle, setSearchTitle] = useState("");
   const [filterLocation, setFilterLocation] = useState("");
   const [filterType, setFilterType] = useState("");
-  const [salaryRange, setSalaryRange] = useState([400000, 1500000]);
+
+  const [salaryRangeLPA, setSalaryRangeLPA] = useState([1, 30]);
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => setIsModalOpen(false);
 
-  const onFormSubmit: SubmitHandler<JobFormInputs> = (data) => {
-    // Note: React Hook Form returns string for number inputs, so we parse them.
-    const minSalary = data.salaryRangeMin * 100000;
-    const maxSalary = data.salaryRangeMax * 100000;
-    
-    const newJob: Job = {
-      companyName: data.companyName,
-      logo: data.companyName ? data.companyName[0].toUpperCase() : '?',
-      title: data.jobTitle,
-      exp: '0-1 yr Exp', // Default for new jobs
-      type: data.jobType,
-      salary: `${data.salaryRangeMin} - ${data.salaryRangeMax} LPA`,
-      description: data.jobDescription,
+
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/get`)
+      .then(res => res.json())
+      .then(res => {
+        console.log('GET /get response:', res);
+        if (res.success && Array.isArray(res.data)) {
+          // Map backend fields to frontend Job type
+          const mappedJobs = res.data.map((job: {
+            company_name: string;
+            job_title: string;
+            job_type: string;
+            location: string;
+            salary_range_min: number;
+            salary_range_max: number;
+            job_description: string;
+            created_time?: string;
+            timezone?: string;
+            application_deadline?: string;
+          }) => ({
+            companyName: job.company_name,
+            title: job.job_title,
+            type: job.job_type,
+            location: job.location,
+            salaryMin: Number(job.salary_range_min) / 100000, 
+            salaryMax: Number(job.salary_range_max) / 100000, 
+            description: job.job_description,
+            exp: '',
+            salary: `${Math.round(Number(job.salary_range_min)/100000)}-${Math.round(Number(job.salary_range_max)/100000)} LPA`,
+            logo: job.company_name ? job.company_name[0].toUpperCase() : '?',
+            createdTime: job.created_time,
+            timezone: job.timezone || 'Asia/Kolkata',
+          }));
+          setJobs(mappedJobs);
+        }
+      });
+  }, []);
+
+  // Submit new job to backend
+  const onFormSubmit: SubmitHandler<JobFormInputs> = async (data) => {
+    const jobPayload = {
+      job_title: data.jobTitle,
+      company_name: data.companyName,
       location: data.location,
-      salaryMin: minSalary,
-      salaryMax: maxSalary,
+      job_type: data.jobType,
+      salary_range_min: data.salaryRangeMin * 100000,
+      salary_range_max: data.salaryRangeMax * 100000,
+      application_deadline: data.applicationDeadline || null,
+      job_description: data.jobDescription,
+      created_time: new Date().toISOString(),
+      timezone: 'Asia/Kolkata',
     };
-    
-    setJobs([newJob, ...jobs]);
-    handleCloseModal();
+
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(jobPayload),
+    });
+    const result = await res.json();
+    console.log('POST /add response:', result);
+    if (result.success) {
+      // After successful add, re-fetch jobs from backend
+      fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/get`)
+        .then(res => res.json())
+        .then(res => {
+          console.log('GET /get response (after add):', res);
+          if (res.success && Array.isArray(res.data)) {
+            const mappedJobs = res.data.map((job: {
+              company_name: string;
+              job_title: string;
+              job_type: string;
+              location: string;
+              salary_range_min: number;
+              salary_range_max: number;
+              job_description: string;
+              created_time?: string;
+              timezone?: string;
+              application_deadline?: string;
+            }) => ({
+              companyName: job.company_name,
+              title: job.job_title,
+              type: job.job_type,
+              location: job.location,
+              salaryMin: Number(job.salary_range_min) / 100000, // in lakhs
+              salaryMax: Number(job.salary_range_max) / 100000, // in lakhs
+              description: job.job_description,
+              exp: '',
+              salary: `${Math.round(Number(job.salary_range_min)/100000)}-${Math.round(Number(job.salary_range_max)/100000)} LPA`,
+              logo: job.company_name ? job.company_name[0].toUpperCase() : '?',
+              createdTime: job.created_time,
+              timezone: job.timezone || 'Asia/Kolkata',
+            }));
+            setJobs(mappedJobs);
+          }
+        });
+      handleCloseModal();
+    } else {
+      handleCloseModal();
+    }
   };
 
   // Filtering logic
   const filteredJobs = jobs.filter((job) => {
-    const matchesTitle = searchTitle === "" || job.title.toLowerCase().includes(searchTitle.toLowerCase());
-    const matchesLocation = filterLocation === "" || job.location === filterLocation;
-    const matchesType = filterType === "" || job.type === filterType;
-    const matchesSalary = job.salaryMin >= salaryRange[0] && job.salaryMax <= salaryRange[1];
+    const matchesTitle = searchTitle === "" || (job.title && job.title.toLowerCase().includes(searchTitle.toLowerCase()));
+    const matchesLocation = filterLocation === "" || (job.location && job.location === filterLocation);
+    const matchesType = filterType === "" || (job.type && job.type === filterType);
+    // Salary filter in LPA (lakhs)
+    let matchesSalary = true;
+    // Only filter if user changes from default 1-30
+    if (salaryRangeLPA[0] !== 1 || salaryRangeLPA[1] !== 30) {
+      matchesSalary = (typeof job.salaryMin === 'number' && typeof job.salaryMax === 'number')
+        ? (
+            (job.salaryMin >= salaryRangeLPA[0] && job.salaryMin <= salaryRangeLPA[1]) ||
+            (job.salaryMax >= salaryRangeLPA[0] && job.salaryMax <= salaryRangeLPA[1])
+          )
+        : true;
+    }
     return matchesTitle && matchesLocation && matchesType && matchesSalary;
+  });
+  console.log('filteredJobs:', filteredJobs);
+  console.log('Current filters:', {
+    searchTitle,
+    filterLocation,
+    filterType,
+    salaryRangeLPA
   });
 
   return (
     <div className="min-h-screen">
-      <div className={`container mx-auto p-4 sm:p-6 lg:p-8 ${isModalOpen ? 'blur-sm' : ''}`}>
+      <div className={`container mx-auto p-4 sm:p-6 lg:p-8 ${isModalOpen ? 'blur-sm' : ''}`}> 
         <NavBar onOpenModal={handleOpenModal} />
 
         <main className="mt-8">
@@ -98,10 +167,19 @@ export default function JobManagementPage() {
             setFilterLocation={setFilterLocation}
             filterType={filterType}
             setFilterType={setFilterType}
-            salaryRange={salaryRange}
-            setSalaryRange={setSalaryRange}
+            salaryRange={salaryRangeLPA}
+            setSalaryRange={setSalaryRangeLPA}
+            salaryLabelMin="Min Salary "
+            salaryLabelMax="Max Salary "
+            salaryUnit="LPA"
           />
-          <JobGrid jobs={filteredJobs} />
+          {filteredJobs.length === 0 ? (
+            <div className="text-center text-gray-500 mt-12 text-lg">No jobs available</div>
+          ) : (
+            <>
+              <JobGrid jobs={filteredJobs} />
+            </>
+          )}
         </main>
       </div>
 
